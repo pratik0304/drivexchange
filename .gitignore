@@ -1,0 +1,23 @@
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# Backend (Maven / Spring Boot)
+backend/target/
+backend/uploads/
+*.log
+
+# Eclipse / IDE
+.project
+.classpath
+.settings/
+.metadata/
+.vscode/
+.idea/
+*.iml
+
+# OS
+Thumbs.db
+.DS_Store
