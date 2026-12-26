@@ -46,7 +46,3 @@ Runs on `http://localhost:5173`.
 - **Seller:** Add, edit, and delete listings, upload car photos, reply to buyer messages, view sales & invoices.
 - **Admin:** Approve, reject, or delete listings, add listings directly, view/suspend users, monitor transactions, moderate reviews.
 
-## Default Accounts (seeded on first run)
-- Admin: `admin@drivexchange.com` / `admin123`
-- Seller: `seller@drivexchange.com` / `seller123`
-- Buyer: `buyer@drivexchange.com` / `buyer123`
