@@ -3,7 +3,8 @@ package com.drivexchange.controller;
 import com.drivexchange.model.Notification;
 import com.drivexchange.model.User;
 import com.drivexchange.repository.NotificationRepository;
-import com.drivexchange.service.CurrentUserService;
+import com.drivexchange.repository.UserRepository;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,26 +15,26 @@ import java.util.Map;
 public class NotificationController {
 
     private final NotificationRepository notificationRepository;
-    private final CurrentUserService currentUserService;
+    private final UserRepository userRepository;
 
     public NotificationController(
             NotificationRepository notificationRepository,
-            CurrentUserService currentUserService) {
+            UserRepository userRepository) {
         this.notificationRepository = notificationRepository;
-        this.currentUserService = currentUserService;
+        this.userRepository = userRepository;
     }
 
     @GetMapping
-    public Map<String, Object> getNotifications() {
-        User user = currentUserService.requireCurrentUser();
+    public Map<String, Object> getNotifications(Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName()).orElseThrow();
         List<Notification> list = notificationRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
         long unread = notificationRepository.countByUserIdAndReadFlagFalse(user.getId());
         return Map.of("notifications", list, "unreadCount", unread);
     }
 
     @PatchMapping("/{id}/read")
-    public Notification markRead(@PathVariable Long id) {
-        User user = currentUserService.requireCurrentUser();
+    public Notification markRead(@PathVariable Long id, Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName()).orElseThrow();
         Notification n = notificationRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Notification not found"));
         if (!n.getUser().getId().equals(user.getId())) {
@@ -44,8 +45,8 @@ public class NotificationController {
     }
 
     @PatchMapping("/read-all")
-    public Map<String, Object> markAllRead() {
-        User user = currentUserService.requireCurrentUser();
+    public Map<String, Object> markAllRead(Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName()).orElseThrow();
         List<Notification> list = notificationRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
         list.forEach(n -> n.setReadFlag(true));
         notificationRepository.saveAll(list);

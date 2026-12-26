@@ -63,10 +63,10 @@ export default function AuthPage() {
               DriveXchange Platform
             </div>
             <h2 className="mt-5 font-display text-2xl font-extrabold leading-snug sm:text-3xl">
-              Your Trusted Automotive Marketplace
+              Buy and sell cars in one place
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              Sign in as a buyer, seller, or administrator to explore verified vehicles, negotiate directly, and manage transactions.
+              Sign in as a buyer, seller, or admin to view listings, message each other, and manage invoices.
             </p>
 
             <ul className="mt-8 space-y-4 text-xs text-slate-200">
@@ -76,7 +76,7 @@ export default function AuthPage() {
               </li>
               <li className="flex items-start gap-3">
                 <Lock className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
-                <span>Flexible full or installment payments via Stripe, PayPal & Razorpay.</span>
+                <span>Flexible full or installment payments via Razorpay (INR).</span>
               </li>
               <li className="flex items-start gap-3">
                 <FileText className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
@@ -127,7 +127,7 @@ export default function AuthPage() {
                     value={form.fullName}
                     onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
-                    placeholder="Alex Rivera"
+                    placeholder="Rohan Kulkarni"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">

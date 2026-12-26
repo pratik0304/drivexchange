@@ -5,8 +5,8 @@ import com.drivexchange.model.SavedSearchAlert;
 import com.drivexchange.model.User;
 import com.drivexchange.repository.SavedSearchAlertRepository;
 import com.drivexchange.repository.UserRepository;
-import com.drivexchange.service.CurrentUserService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -17,27 +17,24 @@ import java.util.Map;
 @RequestMapping("/api/users")
 public class UserController {
 
-    private final CurrentUserService currentUserService;
     private final UserRepository userRepository;
     private final SavedSearchAlertRepository alertRepository;
 
     public UserController(
-            CurrentUserService currentUserService,
             UserRepository userRepository,
             SavedSearchAlertRepository alertRepository) {
-        this.currentUserService = currentUserService;
         this.userRepository = userRepository;
         this.alertRepository = alertRepository;
     }
 
     @GetMapping("/me")
-    public User getProfile() {
-        return currentUserService.requireCurrentUser();
+    public User getProfile(Authentication auth) {
+        return userRepository.findByEmail(auth.getName()).orElseThrow();
     }
 
     @PutMapping("/me")
-    public User updateProfile(@RequestBody ProfileUpdateRequest req) {
-        User user = currentUserService.requireCurrentUser();
+    public User updateProfile(@RequestBody ProfileUpdateRequest req, Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName()).orElseThrow();
         if (req.fullName() != null && !req.fullName().isBlank()) user.setFullName(req.fullName().trim());
         if (req.phone() != null) user.setPhone(req.phone().trim());
         if (req.location() != null) user.setLocation(req.location().trim());
@@ -47,14 +44,14 @@ public class UserController {
     }
 
     @GetMapping("/alerts")
-    public List<SavedSearchAlert> getMyAlerts() {
-        User user = currentUserService.requireCurrentUser();
+    public List<SavedSearchAlert> getMyAlerts(Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName()).orElseThrow();
         return alertRepository.findByBuyerIdOrderByCreatedAtDesc(user.getId());
     }
 
     @PostMapping("/alerts")
-    public SavedSearchAlert createAlert(@RequestBody Map<String, Object> body) {
-        User user = currentUserService.requireCurrentUser();
+    public SavedSearchAlert createAlert(@RequestBody Map<String, Object> body, Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName()).orElseThrow();
         SavedSearchAlert alert = new SavedSearchAlert();
         alert.setBuyer(user);
         alert.setMake(body.get("make") != null ? body.get("make").toString() : null);
@@ -69,8 +66,8 @@ public class UserController {
     }
 
     @DeleteMapping("/alerts/{id}")
-    public ResponseEntity<Void> deleteAlert(@PathVariable Long id) {
-        User user = currentUserService.requireCurrentUser();
+    public ResponseEntity<Void> deleteAlert(@PathVariable Long id, Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName()).orElseThrow();
         SavedSearchAlert alert = alertRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Alert not found"));
         if (!alert.getBuyer().getId().equals(user.getId())) {

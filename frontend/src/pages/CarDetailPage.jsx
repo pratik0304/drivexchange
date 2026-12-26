@@ -16,9 +16,8 @@ export default function CarDetailPage() {
   const [messages, setMessages] = useState([]);
   const [msgText, setMsgText] = useState('');
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [gateway, setGateway] = useState('STRIPE');
+  const [gateway] = useState('RAZORPAY');
   const [installmentMonths, setInstallmentMonths] = useState(1);
-  const [simulateFailure, setSimulateFailure] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -63,7 +62,6 @@ export default function CarDetailPage() {
           carId: car.id,
           gateway,
           installmentMonths: Number(installmentMonths),
-          simulateFailure,
         }),
       });
       if (tx.status === 'FAILED') {
@@ -158,8 +156,8 @@ export default function CarDetailPage() {
                 <p className="mt-0.5 font-bold text-slate-900">{car.manufactureYear}</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
-                <p className="text-[11px] font-semibold uppercase text-slate-400">Mileage</p>
-                <p className="mt-0.5 font-bold text-slate-900">{Number(car.mileage).toLocaleString()} mi</p>
+                <p className="text-[11px] font-semibold uppercase text-slate-400">KM Driven</p>
+                <p className="mt-0.5 font-bold text-slate-900">{Number(car.mileage).toLocaleString('en-IN')} km</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
                 <p className="text-[11px] font-semibold uppercase text-slate-400">Fuel</p>
@@ -257,13 +255,19 @@ export default function CarDetailPage() {
 
             {car.status === 'APPROVED' && !isOwner ? (
               user ? (
-                <button
-                  onClick={() => setCheckoutOpen(true)}
-                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700"
-                >
-                  <CreditCard className="h-4 w-4" />
-                  Buy Vehicle / Installments
-                </button>
+                user.role === 'BUYER' ? (
+                  <button
+                    onClick={() => setCheckoutOpen(true)}
+                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700"
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    Buy Vehicle / Installments
+                  </button>
+                ) : (
+                  <div className="mt-5 rounded-xl bg-slate-100 py-3 text-center text-xs font-bold text-slate-600">
+                    Only buyer accounts can purchase vehicles
+                  </div>
+                )
               ) : (
                 <Link
                   to="/auth"
@@ -343,21 +347,8 @@ export default function CarDetailPage() {
             <form onSubmit={handleCheckout} className="mt-5 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700">Payment Gateway</label>
-                <div className="mt-1.5 grid grid-cols-3 gap-2">
-                  {['STRIPE', 'PAYPAL', 'RAZORPAY'].map((gw) => (
-                    <button
-                      type="button"
-                      key={gw}
-                      onClick={() => setGateway(gw)}
-                      className={`rounded-lg border py-2 text-xs font-bold ${
-                        gateway === gw
-                          ? 'border-blue-600 bg-blue-50 text-blue-700'
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      {gw}
-                    </button>
-                  ))}
+                <div className="mt-1.5 rounded-lg border border-blue-600 bg-blue-50 px-3 py-2 text-center text-xs font-bold text-blue-700">
+                  RAZORPAY (INR)
                 </div>
               </div>
 
@@ -374,15 +365,6 @@ export default function CarDetailPage() {
                   <option value={12}>12 Monthly Installments (~{formatINR(Math.round(car.price / 12))}/mo)</option>
                 </select>
               </div>
-
-              <label className="flex items-center gap-2 text-xs text-slate-600">
-                <input
-                  type="checkbox"
-                  checked={simulateFailure}
-                  onChange={(e) => setSimulateFailure(e.target.checked)}
-                />
-                Simulate payment gateway failure (tests real-time failure notification)
-              </label>
 
               <div className="flex gap-3 pt-2">
                 <button

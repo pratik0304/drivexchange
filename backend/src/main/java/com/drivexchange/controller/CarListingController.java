@@ -8,12 +8,13 @@ import com.drivexchange.model.enums.Role;
 import com.drivexchange.repository.CarListingRepository;
 import com.drivexchange.repository.SellerMessageRepository;
 import com.drivexchange.repository.TransactionRepository;
-import com.drivexchange.service.CurrentUserService;
-import com.drivexchange.service.ListingAlertService;
+import com.drivexchange.repository.UserRepository;
+import com.drivexchange.service.NotificationService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -35,22 +36,22 @@ public class CarListingController {
     private final CarListingRepository carListingRepository;
     private final TransactionRepository transactionRepository;
     private final SellerMessageRepository sellerMessageRepository;
-    private final CurrentUserService currentUserService;
-    private final ListingAlertService listingAlertService;
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
     private final Path uploadRoot;
 
     public CarListingController(
             CarListingRepository carListingRepository,
             TransactionRepository transactionRepository,
             SellerMessageRepository sellerMessageRepository,
-            CurrentUserService currentUserService,
-            ListingAlertService listingAlertService,
+            UserRepository userRepository,
+            NotificationService notificationService,
             @Value("${drivexchange.upload-dir}") String uploadDir) {
         this.carListingRepository = carListingRepository;
         this.transactionRepository = transactionRepository;
         this.sellerMessageRepository = sellerMessageRepository;
-        this.currentUserService = currentUserService;
-        this.listingAlertService = listingAlertService;
+        this.userRepository = userRepository;
+        this.notificationService = notificationService;
         this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
     }
 
@@ -76,12 +77,14 @@ public class CarListingController {
     }
 
     @GetMapping("/{id}")
-    public CarListing getCar(@PathVariable Long id) {
+    public CarListing getCar(@PathVariable Long id, Authentication auth) {
         CarListing car = carListingRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Car listing not found"));
         if (car.getStatus() == ListingStatus.PENDING_APPROVAL || car.getStatus() == ListingStatus.REJECTED) {
-            User viewer = currentUserService.getCurrentUserOptional()
-                    .orElseThrow(() -> new AccessDeniedException("Listing is not publicly available"));
+            if (auth == null || !auth.isAuthenticated()) {
+                throw new AccessDeniedException("Listing is not publicly available");
+            }
+            User viewer = requireUser(auth);
             if (!car.getSeller().getId().equals(viewer.getId()) && viewer.getRole() != Role.ADMIN) {
                 throw new AccessDeniedException("Listing is not publicly available");
             }
@@ -90,14 +93,14 @@ public class CarListingController {
     }
 
     @GetMapping("/mine")
-    public List<CarListing> getMyListings() {
-        User user = currentUserService.requireCurrentUser();
+    public List<CarListing> getMyListings(Authentication auth) {
+        User user = requireUser(auth);
         return carListingRepository.findBySellerIdOrderByCreatedAtDesc(user.getId());
     }
 
     @PostMapping
-    public CarListing createListing(@Valid @RequestBody CarListingRequest req) {
-        User seller = currentUserService.requireCurrentUser();
+    public CarListing createListing(@Valid @RequestBody CarListingRequest req, Authentication auth) {
+        User seller = requireUser(auth);
         if (seller.getRole() == Role.BUYER) {
             throw new AccessDeniedException("Only sellers or admins can create vehicle listings");
         }
@@ -114,14 +117,14 @@ public class CarListingController {
 
         CarListing saved = carListingRepository.save(car);
         if (saved.getStatus() == ListingStatus.APPROVED) {
-            listingAlertService.checkAndNotifyMatchingBuyers(saved);
+            notificationService.checkAndNotifyMatchingBuyers(saved);
         }
         return saved;
     }
 
     @PutMapping("/{id}")
-    public CarListing updateListing(@PathVariable Long id, @Valid @RequestBody CarListingRequest req) {
-        User user = currentUserService.requireCurrentUser();
+    public CarListing updateListing(@PathVariable Long id, @Valid @RequestBody CarListingRequest req, Authentication auth) {
+        User user = requireUser(auth);
         CarListing car = carListingRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Car listing not found"));
         if (!car.getSeller().getId().equals(user.getId()) && user.getRole() != Role.ADMIN) {
@@ -141,8 +144,8 @@ public class CarListingController {
 
     @DeleteMapping("/{id}")
     @Transactional
-    public ResponseEntity<Void> deleteListing(@PathVariable Long id) {
-        User user = currentUserService.requireCurrentUser();
+    public ResponseEntity<Void> deleteListing(@PathVariable Long id, Authentication auth) {
+        User user = requireUser(auth);
         CarListing car = carListingRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Car listing not found"));
         if (!car.getSeller().getId().equals(user.getId()) && user.getRole() != Role.ADMIN) {
@@ -157,8 +160,8 @@ public class CarListingController {
     }
 
     @PostMapping("/upload-photo")
-    public Map<String, String> uploadPhoto(@RequestParam("file") MultipartFile file) throws IOException {
-        currentUserService.requireCurrentUser();
+    public Map<String, String> uploadPhoto(@RequestParam("file") MultipartFile file, Authentication auth) throws IOException {
+        requireUser(auth);
         if (file.isEmpty()) {
             throw new IllegalArgumentException("File is empty");
         }
@@ -184,6 +187,11 @@ public class CarListingController {
         car.setDescription(req.description());
         car.setFeatures(req.features());
         car.setPhotoUrls(req.photoUrls());
+    }
+
+    private User requireUser(Authentication auth) {
+        return userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new IllegalStateException("Authenticated user not found"));
     }
 
     private String blankToNull(String val) {

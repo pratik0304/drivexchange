@@ -7,8 +7,8 @@ import com.drivexchange.model.enums.NotificationType;
 import com.drivexchange.repository.CarListingRepository;
 import com.drivexchange.repository.SellerMessageRepository;
 import com.drivexchange.repository.UserRepository;
-import com.drivexchange.service.CurrentUserService;
 import com.drivexchange.service.NotificationService;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,31 +21,28 @@ public class MessageController {
     private final SellerMessageRepository messageRepository;
     private final CarListingRepository carListingRepository;
     private final UserRepository userRepository;
-    private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
 
     public MessageController(
             SellerMessageRepository messageRepository,
             CarListingRepository carListingRepository,
             UserRepository userRepository,
-            CurrentUserService currentUserService,
             NotificationService notificationService) {
         this.messageRepository = messageRepository;
         this.carListingRepository = carListingRepository;
         this.userRepository = userRepository;
-        this.currentUserService = currentUserService;
         this.notificationService = notificationService;
     }
 
     @GetMapping
-    public List<SellerMessage> getMyMessages() {
-        User current = currentUserService.requireCurrentUser();
+    public List<SellerMessage> getMyMessages(Authentication auth) {
+        User current = userRepository.findByEmail(auth.getName()).orElseThrow();
         return messageRepository.findUserMessages(current.getId());
     }
 
     @GetMapping("/car/{carId}")
-    public List<SellerMessage> getCarMessages(@PathVariable Long carId) {
-        User current = currentUserService.requireCurrentUser();
+    public List<SellerMessage> getCarMessages(@PathVariable Long carId, Authentication auth) {
+        User current = userRepository.findByEmail(auth.getName()).orElseThrow();
         return messageRepository.findByCarListingIdOrderByCreatedAtAsc(carId).stream()
                 .filter(m -> m.getSender().getId().equals(current.getId())
                         || m.getRecipient().getId().equals(current.getId()))
@@ -53,8 +50,8 @@ public class MessageController {
     }
 
     @PostMapping
-    public SellerMessage sendMessage(@RequestBody Map<String, Object> body) {
-        User sender = currentUserService.requireCurrentUser();
+    public SellerMessage sendMessage(@RequestBody Map<String, Object> body, Authentication auth) {
+        User sender = userRepository.findByEmail(auth.getName()).orElseThrow();
         Long carId = Long.valueOf(body.get("carId").toString());
         String content = body.get("content") != null ? body.get("content").toString().trim() : "";
         if (content.isBlank()) {

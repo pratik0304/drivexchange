@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pencil, PlusCircle, Trash2, Upload } from 'lucide-react';
+import { Pencil, PlusCircle, Trash2, Upload, X } from 'lucide-react';
 import { apiRequest, formatINR } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
@@ -15,7 +15,6 @@ const EMPTY_FORM = {
   location: '',
   description: '',
   featuresText: '',
-  photoUrl: '',
 };
 
 export default function SellCarPage() {
@@ -36,16 +35,24 @@ export default function SellCarPage() {
   }, []);
 
   const handlePhotoUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const fd = new FormData();
-    fd.append('file', file);
-    try {
-      const res = await apiRequest('/api/cars/upload-photo', { method: 'POST', body: fd });
-      setUploadedPhotos((prev) => [...prev, res.url]);
-    } catch (err) {
-      setError(err.message);
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setError('');
+    for (const file of files) {
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await apiRequest('/api/cars/upload-photo', { method: 'POST', body: fd });
+        setUploadedPhotos((prev) => [...prev, res.url]);
+      } catch (err) {
+        setError(err.message);
+      }
     }
+    e.target.value = '';
+  };
+
+  const removePhoto = (index) => {
+    setUploadedPhotos((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleCreate = async (e) => {
@@ -54,7 +61,6 @@ export default function SellCarPage() {
     setError('');
     try {
       const photoUrls = [...uploadedPhotos];
-      if (form.photoUrl.trim()) photoUrls.push(form.photoUrl.trim());
       const features = form.featuresText
         .split(',')
         .map((s) => s.trim())
@@ -111,7 +117,6 @@ export default function SellCarPage() {
       location: car.location || '',
       description: car.description || '',
       featuresText: (car.features || []).join(', '),
-      photoUrl: '',
     });
     setUploadedPhotos(car.photoUrls || []);
   };
@@ -179,7 +184,7 @@ export default function SellCarPage() {
                   required
                   value={form.model}
                   onChange={(e) => setForm({ ...form, model: e.target.value })}
-                  placeholder="Civic Touring"
+                  placeholder="City ZX"
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
@@ -208,13 +213,13 @@ export default function SellCarPage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-700">Mileage *</label>
+                <label className="text-xs font-semibold text-slate-700">KM Driven *</label>
                 <input
                   type="number"
                   required
                   value={form.mileage}
                   onChange={(e) => setForm({ ...form, mileage: e.target.value })}
-                  placeholder="15000"
+                  placeholder="18000"
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
@@ -280,22 +285,30 @@ export default function SellCarPage() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700">Photo URL or Upload</label>
-              <div className="mt-1 flex gap-2">
-                <input
-                  value={form.photoUrl}
-                  onChange={(e) => setForm({ ...form, photoUrl: e.target.value })}
-                  placeholder="https://..."
-                  className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                  <Upload className="h-4 w-4" />
-                  Upload
-                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+              <label className="text-xs font-semibold text-slate-700">Vehicle Photos</label>
+              <div className="mt-1">
+                <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:bg-blue-50/50">
+                  <Upload className="h-4 w-4 text-blue-600" />
+                  <span>Upload Photos (JPG, PNG, WEBP)</span>
+                  <input type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="hidden" />
                 </label>
               </div>
               {uploadedPhotos.length > 0 && (
-                <p className="mt-1 text-xs text-emerald-600">{uploadedPhotos.length} photo(s) uploaded.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {uploadedPhotos.map((url, idx) => (
+                    <div key={idx} className="relative overflow-hidden rounded-lg border border-slate-200">
+                      <img src={url} alt={`Vehicle ${idx + 1}`} className="h-16 w-24 object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(idx)}
+                        className="absolute right-1 top-1 rounded-full bg-slate-900/80 p-0.5 text-white hover:bg-red-600"
+                        title="Remove photo"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
 
@@ -349,7 +362,7 @@ export default function SellCarPage() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    {formatINR(car.price)} · {Number(car.mileage).toLocaleString()} mi
+                    {formatINR(car.price)} · {Number(car.mileage).toLocaleString('en-IN')} km
                   </p>
                   {car.rejectionReason && (
                     <p className="mt-1 text-xs text-red-600">Reason: {car.rejectionReason}</p>

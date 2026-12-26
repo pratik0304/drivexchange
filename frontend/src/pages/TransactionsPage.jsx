@@ -32,7 +32,7 @@ export default function TransactionsPage() {
     try {
       await apiRequest(`/api/transactions/${tx.id}/installments`, {
         method: 'POST',
-        body: JSON.stringify({ gateway: tx.gateway, simulateFailure: false }),
+        body: JSON.stringify({ gateway: tx.gateway }),
       });
       setMsg(`Installment paid for ${tx.transactionRef}! Invoice updated.`);
       loadAll();

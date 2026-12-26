@@ -32,7 +32,7 @@ const EMPTY_FILTERS = {
   maxMileage: '',
 };
 
-const QUICK_MAKES = ['Tesla', 'Porsche', 'BMW', 'Toyota', 'Audi'];
+const QUICK_MAKES = ['Tata', 'Hyundai', 'Mahindra', 'Toyota', 'BMW'];
 const FUEL_FILTERS = ['ALL', 'Electric', 'Hybrid', 'Petrol', 'Diesel'];
 
 export default function MarketplacePage() {
@@ -195,8 +195,8 @@ export default function MarketplacePage() {
                   <p className="text-xs text-slate-400">Flexible Installments</p>
                 </div>
                 <div>
-                  <p className="text-xl font-extrabold text-white">3 Gateways</p>
-                  <p className="text-xs text-slate-400">Stripe · PayPal · Razorpay</p>
+                  <p className="text-xl font-extrabold text-white">Razorpay</p>
+                  <p className="text-xs text-slate-400">Secure INR Payments</p>
                 </div>
               </div>
             </div>
@@ -230,7 +230,7 @@ export default function MarketplacePage() {
                         {spotlightCar.make} {spotlightCar.model}
                       </h2>
                       <p className="text-xs text-slate-300">
-                        {Number(spotlightCar.mileage).toLocaleString()} mi · {spotlightCar.fuelType} · {spotlightCar.location}
+                        {Number(spotlightCar.mileage).toLocaleString('en-IN')} km · {spotlightCar.fuelType} · {spotlightCar.location}
                       </p>
                     </div>
                     <div className="text-right">
@@ -273,7 +273,7 @@ export default function MarketplacePage() {
               <input
                 value={filters.make}
                 onChange={(e) => setFilters({ ...filters, make: e.target.value })}
-                placeholder="Brand (e.g. Tesla)"
+                placeholder="Brand (e.g. Hyundai)"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
               />
             </div>
@@ -404,7 +404,7 @@ export default function MarketplacePage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-slate-600">Maximum Mileage</label>
+                    <label className="text-xs font-semibold text-slate-600">Max KM Driven</label>
                     <input
                       type="number"
                       value={filters.maxMileage}
@@ -477,7 +477,7 @@ export default function MarketplacePage() {
                   <option value="newest">Sort: Featured / Newest</option>
                   <option value="price_asc">Price: Low to High</option>
                   <option value="price_desc">Price: High to Low</option>
-                  <option value="mileage_asc">Lowest Mileage</option>
+                  <option value="mileage_asc">Lowest KM Driven</option>
                   <option value="year_desc">Newest Year</option>
                 </select>
 
@@ -636,7 +636,7 @@ export default function MarketplacePage() {
                           <div className="mt-3.5 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2.5 text-xs text-slate-600">
                             <span className="inline-flex items-center gap-1.5">
                               <Gauge className="h-3.5 w-3.5 text-slate-400" />
-                              {Number(car.mileage).toLocaleString()} mi
+                              {Number(car.mileage).toLocaleString('en-IN')} km
                             </span>
                             <span className="inline-flex items-center gap-1.5 truncate">
                               <Fuel className="h-3.5 w-3.5 text-slate-400" />
@@ -718,7 +718,7 @@ export default function MarketplacePage() {
               </div>
               <h3 className="mt-4 text-sm font-bold text-slate-900">3. Pay Full or Installments</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Checkout securely via Stripe, PayPal, or Razorpay in 1, 3, 6, or 12 monthly payments.
+                Checkout securely via Razorpay in 1, 3, 6, or 12 monthly installments.
               </p>
             </div>
 

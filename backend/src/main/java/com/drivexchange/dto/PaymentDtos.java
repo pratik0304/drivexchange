@@ -10,12 +10,10 @@ public class PaymentDtos {
     public record CheckoutRequest(
             @NotNull Long carId,
             @NotNull PaymentGateway gateway,
-            @Min(1) @Max(24) Integer installmentMonths,
-            boolean simulateFailure
+            @Min(1) @Max(24) Integer installmentMonths
     ) {}
 
     public record PayInstallmentRequest(
-            PaymentGateway gateway,
-            boolean simulateFailure
+            PaymentGateway gateway
     ) {}
 }

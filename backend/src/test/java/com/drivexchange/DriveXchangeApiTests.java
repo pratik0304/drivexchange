@@ -32,13 +32,13 @@ class DriveXchangeApiTests {
     @Test
     void fullMarketplaceFlow_searchCheckoutInstallmentPdfReview() throws Exception {
         // 1. Public car search returns seeded approved cars
-        MvcResult carsRes = mockMvc.perform(get("/api/cars?make=Tesla"))
+        MvcResult carsRes = mockMvc.perform(get("/api/cars?make=Tata"))
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode cars = objectMapper.readTree(carsRes.getResponse().getContentAsString());
         assertThat(cars.isArray()).isTrue();
         assertThat(cars.size()).isGreaterThanOrEqualTo(1);
-        long teslaId = cars.get(0).get("id").asLong();
+        long carId = cars.get(0).get("id").asLong();
 
         // 2. Login as seeded buyer
         MvcResult loginRes = mockMvc.perform(post("/api/auth/login")
@@ -48,11 +48,11 @@ class DriveXchangeApiTests {
                 .andReturn();
         String buyerToken = objectMapper.readTree(loginRes.getResponse().getContentAsString()).get("token").asText();
 
-        // 3. Checkout with 3-month installment plan via STRIPE
+        // 3. Checkout with 3-month installment plan via RAZORPAY
         MvcResult checkoutRes = mockMvc.perform(post("/api/transactions/checkout")
                         .header("Authorization", "Bearer " + buyerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"carId\":" + teslaId + ",\"gateway\":\"STRIPE\",\"installmentMonths\":3,\"simulateFailure\":false}"))
+                        .content("{\"carId\":" + carId + ",\"gateway\":\"RAZORPAY\",\"installmentMonths\":3}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PARTIAL"))
                 .andExpect(jsonPath("$.installmentsPaid").value(1))
@@ -89,19 +89,20 @@ class DriveXchangeApiTests {
         mockMvc.perform(get("/api/cars/mine"))
                 .andExpect(status().isUnauthorized());
 
-        // 7. Simulated installment failure should return 409 AND persist the failure notification
+        // 7. Pay next installment and verify updated count
         mockMvc.perform(post("/api/transactions/" + txId + "/installments")
                         .header("Authorization", "Bearer " + buyerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"gateway\":\"STRIPE\",\"simulateFailure\":true}"))
-                .andExpect(status().isConflict());
+                        .content("{\"gateway\":\"RAZORPAY\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.installmentsPaid").value(2));
 
         MvcResult notifRes = mockMvc.perform(get("/api/notifications")
                         .header("Authorization", "Bearer " + buyerToken))
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode notifs = objectMapper.readTree(notifRes.getResponse().getContentAsString()).get("notifications");
-        assertThat(notifs.toString()).contains("Installment Payment Failed");
+        assertThat(notifs.toString()).contains("Invoice Updated");
 
         // 8. Register a brand-new user and login with the new credentials
         mockMvc.perform(post("/api/auth/register")

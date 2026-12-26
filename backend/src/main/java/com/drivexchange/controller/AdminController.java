@@ -11,7 +11,6 @@ import com.drivexchange.repository.CarListingRepository;
 import com.drivexchange.repository.ReviewRepository;
 import com.drivexchange.repository.TransactionRepository;
 import com.drivexchange.repository.UserRepository;
-import com.drivexchange.service.ListingAlertService;
 import com.drivexchange.service.NotificationService;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,21 +28,18 @@ public class AdminController {
     private final TransactionRepository transactionRepository;
     private final ReviewRepository reviewRepository;
     private final NotificationService notificationService;
-    private final ListingAlertService listingAlertService;
 
     public AdminController(
             CarListingRepository carListingRepository,
             UserRepository userRepository,
             TransactionRepository transactionRepository,
             ReviewRepository reviewRepository,
-            NotificationService notificationService,
-            ListingAlertService listingAlertService) {
+            NotificationService notificationService) {
         this.carListingRepository = carListingRepository;
         this.userRepository = userRepository;
         this.transactionRepository = transactionRepository;
         this.reviewRepository = reviewRepository;
         this.notificationService = notificationService;
-        this.listingAlertService = listingAlertService;
     }
 
     @GetMapping("/overview")
@@ -83,7 +79,7 @@ public class AdminController {
                 "Your listing " + car.getDisplayTitle() + " is now live on DriveXchange.",
                 car.getId()
         );
-        listingAlertService.checkAndNotifyMatchingBuyers(saved);
+        notificationService.checkAndNotifyMatchingBuyers(saved);
         return saved;
     }
 

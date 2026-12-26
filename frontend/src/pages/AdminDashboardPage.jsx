@@ -211,7 +211,7 @@ export default function AdminDashboardPage() {
                   <span>Email: <strong>{u.email}</strong></span>
                   <span>Phone: <strong>{u.phone || 'N/A'}</strong></span>
                   <span>Location: <strong>{u.location || 'N/A'}</strong></span>
-                  <span>Preferred Gateway: <strong>{u.preferredPaymentGateway || 'STRIPE'}</strong></span>
+                  <span>Preferred Gateway: <strong>{u.preferredPaymentGateway || 'RAZORPAY'}</strong></span>
                   <span>Joined: <strong>{u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-IN') : 'N/A'}</strong></span>
                   {u.vehiclePreferences && (
                     <span className="sm:col-span-2 lg:col-span-3">

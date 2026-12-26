@@ -26,7 +26,7 @@ export default function Footer() {
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300">
                 <Lock className="h-3.5 w-3.5 text-emerald-400" />
-                Stripe · PayPal · Razorpay
+                Secured by Razorpay
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300">
                 <FileText className="h-3.5 w-3.5 text-blue-400" />
@@ -90,7 +90,7 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>© {new Date().getFullYear()} DriveXchange. All rights reserved.</p>
-          <p>Spring Boot · React · Tailwind CSS · MySQL/PostgreSQL</p>
+          <p>Made by Pratik</p>
         </div>
       </div>
     </footer>

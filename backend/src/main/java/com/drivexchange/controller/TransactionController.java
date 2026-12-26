@@ -5,9 +5,10 @@ import com.drivexchange.dto.PaymentDtos.PayInstallmentRequest;
 import com.drivexchange.model.Transaction;
 import com.drivexchange.model.User;
 import com.drivexchange.repository.TransactionRepository;
-import com.drivexchange.service.CurrentUserService;
+import com.drivexchange.repository.UserRepository;
 import com.drivexchange.service.PaymentService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,34 +19,35 @@ public class TransactionController {
 
     private final PaymentService paymentService;
     private final TransactionRepository transactionRepository;
-    private final CurrentUserService currentUserService;
+    private final UserRepository userRepository;
 
     public TransactionController(
             PaymentService paymentService,
             TransactionRepository transactionRepository,
-            CurrentUserService currentUserService) {
+            UserRepository userRepository) {
         this.paymentService = paymentService;
         this.transactionRepository = transactionRepository;
-        this.currentUserService = currentUserService;
+        this.userRepository = userRepository;
     }
 
     @PostMapping("/checkout")
-    public Transaction checkout(@Valid @RequestBody CheckoutRequest request) {
-        User buyer = currentUserService.requireCurrentUser();
+    public Transaction checkout(@Valid @RequestBody CheckoutRequest request, Authentication auth) {
+        User buyer = userRepository.findByEmail(auth.getName()).orElseThrow();
         return paymentService.initiateCheckout(buyer, request);
     }
 
     @PostMapping("/{id}/installments")
     public Transaction payNextInstallment(
             @PathVariable Long id,
-            @RequestBody(required = false) PayInstallmentRequest request) {
-        User buyer = currentUserService.requireCurrentUser();
+            @RequestBody(required = false) PayInstallmentRequest request,
+            Authentication auth) {
+        User buyer = userRepository.findByEmail(auth.getName()).orElseThrow();
         return paymentService.payNextInstallment(buyer, id, request);
     }
 
     @GetMapping("/mine")
-    public List<Transaction> myTransactions() {
-        User user = currentUserService.requireCurrentUser();
+    public List<Transaction> myTransactions(Authentication auth) {
+        User user = userRepository.findByEmail(auth.getName()).orElseThrow();
         return transactionRepository.findByBuyerIdOrSellerIdOrderByCreatedAtDesc(user.getId(), user.getId());
     }
 }

@@ -8,8 +8,9 @@ import com.drivexchange.model.enums.ReviewStatus;
 import com.drivexchange.model.enums.TransactionStatus;
 import com.drivexchange.repository.ReviewRepository;
 import com.drivexchange.repository.TransactionRepository;
-import com.drivexchange.service.CurrentUserService;
+import com.drivexchange.repository.UserRepository;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,15 +22,15 @@ public class ReviewController {
 
     private final ReviewRepository reviewRepository;
     private final TransactionRepository transactionRepository;
-    private final CurrentUserService currentUserService;
+    private final UserRepository userRepository;
 
     public ReviewController(
             ReviewRepository reviewRepository,
             TransactionRepository transactionRepository,
-            CurrentUserService currentUserService) {
+            UserRepository userRepository) {
         this.reviewRepository = reviewRepository;
         this.transactionRepository = transactionRepository;
-        this.currentUserService = currentUserService;
+        this.userRepository = userRepository;
     }
 
     @GetMapping("/seller/{sellerId}")
@@ -44,8 +45,8 @@ public class ReviewController {
     }
 
     @PostMapping
-    public Review createReview(@Valid @RequestBody ReviewRequest req) {
-        User buyer = currentUserService.requireCurrentUser();
+    public Review createReview(@Valid @RequestBody ReviewRequest req, Authentication auth) {
+        User buyer = userRepository.findByEmail(auth.getName()).orElseThrow();
         Transaction tx = transactionRepository.findById(req.transactionId())
                 .orElseThrow(() -> new IllegalArgumentException("Transaction not found"));
 

@@ -28,7 +28,7 @@ public class User {
     private String location;
 
     @Enumerated(EnumType.STRING)
-    private PaymentGateway preferredPaymentGateway = PaymentGateway.STRIPE;
+    private PaymentGateway preferredPaymentGateway = PaymentGateway.RAZORPAY;
 
     @Column(length = 500)
     private String vehiclePreferences;
